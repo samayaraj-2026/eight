@@ -1,15 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import useCartStore from "@/store/useCartStore";
 
 export default function Navbar() {
   const cart = useCartStore((state) => state.cart);
+  const initCart = useCartStore((state) => state.initCart);
+  const clearCartOnLogout = useCartStore((state) => state.clearCartOnLogout);
   const count = cart.reduce((acc, item) => acc + item.quantity, 0);
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+
+
+  useEffect(() => {
+    if (session?.user?.id) {
+      initCart(session.user.id);
+    }
+  }, [session]);
+
+  const handleLogout = () => {
+    clearCartOnLogout();
+    signOut({ callbackUrl: "/" });
+  };
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -24,10 +38,10 @@ export default function Navbar() {
 
           <Link href="/" className="flex items-center gap-2 text-white font-bold text-lg shrink-0">
             <img src="/vercel.svg" width={28} height={28} alt="logo" />
-            <span>Next-App</span>
+            <span className="hidden sm:block">Next-App</span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-5">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -42,24 +56,24 @@ export default function Navbar() {
               href="/cart"
               className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-xl hover:bg-gray-100 transition"
             >
-              <img src="/cart-icon.svg" width={26} alt="Cart" />
-              <span className="text-sky-700 font-bold text-sm">
-                {count > 0 ? `(${count})` : "(0)"}
-              </span>
+              <img src="/cart-icon.svg" width={24} alt="Cart" />
+              <span className="text-sky-700 font-bold text-sm">({count})</span>
             </Link>
 
             {session ? (
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-xl">
+              <div className="flex items-center gap-2">
+
+                <Link href="/dashboard" className="flex items-center gap-2 bg-white/20 hover:bg-white/30 px-3 py-1 rounded-xl transition">
                   <div className="w-7 h-7 bg-white rounded-full flex items-center justify-center text-sky-700 font-bold text-xs">
-                    {session.user?.name?.charAt(0)}
+                    {session.user?.name?.charAt(0).toUpperCase()}
                   </div>
                   <span className="text-white text-sm font-medium hidden lg:block">
                     {session.user?.name}
                   </span>
-                </div>
+                </Link>
+
                 <button
-                  onClick={() => signOut({ callbackUrl: "/" })}
+                  onClick={handleLogout}
                   className="bg-red-500 hover:bg-red-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"
                 >
                   Logout
@@ -75,7 +89,6 @@ export default function Navbar() {
             )}
           </div>
 
-
           <div className="flex md:hidden items-center gap-3">
             <Link href="/cart" className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl">
               <img src="/cart-icon.svg" width={22} alt="Cart" />
@@ -84,7 +97,6 @@ export default function Navbar() {
             <button
               onClick={() => setMenuOpen((o) => !o)}
               className="text-white focus:outline-none"
-              aria-label="Toggle menu"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {menuOpen ? (
@@ -113,18 +125,24 @@ export default function Navbar() {
 
           {session ? (
             <>
-              <div className="flex items-center gap-2 py-2 border-b border-sky-400">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-sky-700 font-bold">
-                  {session.user?.name?.charAt(0)}
+
+              <Link
+                href="/dashboard"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-3 py-2 border-b border-sky-400"
+              >
+                <div className="w-9 h-9 bg-white rounded-full flex items-center justify-center text-sky-700 font-bold text-sm">
+                  {session.user?.name?.charAt(0).toUpperCase()}
                 </div>
                 <div>
                   <p className="text-white text-sm font-semibold">{session.user?.name}</p>
                   <p className="text-sky-200 text-xs">{session.user?.email}</p>
+                  <p className="text-sky-300 text-xs underline">View Dashboard</p>
                 </div>
-              </div>
+              </Link>
               <button
-                onClick={() => { signOut({ callbackUrl: "/" }); setMenuOpen(false); }}
-                className="w-full bg-red-500 hover:bg-red-600 text-white text-sm font-semibold py-2 rounded-lg transition"
+                onClick={() => { handleLogout(); setMenuOpen(false); }}
+                className="w-full bg-red-500 hover:bg-red-600 text-white text-sm font-semibold py-2.5 rounded-lg transition"
               >
                 Logout
               </button>
@@ -133,7 +151,7 @@ export default function Navbar() {
             <Link
               href="/login"
               onClick={() => setMenuOpen(false)}
-              className="block w-full text-center bg-white text-sky-700 font-semibold text-sm py-2 rounded-lg hover:bg-gray-100 transition"
+              className="block w-full text-center bg-white text-sky-700 font-semibold text-sm py-2.5 rounded-lg hover:bg-gray-100 transition"
             >
               Login
             </Link>
